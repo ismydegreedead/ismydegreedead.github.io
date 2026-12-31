@@ -1,4 +1,4 @@
-/* lock: the search and two lists open after the visitor pastes the link to the X post about this site and follows the author.
+/* lock: the search opens after the visitor pastes the link to the X post about this site and follows the author.
    id: the number at the end of the post link. While it is empty, any post of this account opens the site.
    before: ids of earlier posts; people who opened the site with them stay in. */
 const POST={user:'genneelcool',id:'',before:['any']};

@@ -1,4 +1,4 @@
-import{gate,isOpen,LOCK}from'./gate.js?v=12';import{MAJORS,ALL}from'./data.js';import{makeStage,shot}from'./scene.js';
+import{gate,isOpen,LOCK}from'./gate.js?v=13';import{MAJORS,ALL}from'./data.js';import{makeStage,shot}from'./scene.js';
 const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const slug=n=>n.toLowerCase().replace(/[^a-z]+/g,'-'),usd=n=>'$'+n.toLocaleString('en-US');
 const LEVEL=[[35,'DEAD'],[25,'DYING'],[15,'SICK'],[8,'ALIVE'],[0,'VERY ALIVE']],level=a=>LEVEL.find(l=>a>=l[0])[1];
@@ -86,8 +86,9 @@ const REAL=MAJORS.filter(m=>m.w1&&!m.b),sheet=$('#sheet');
 const LIST={safe:['Safest degrees','People use AI the least in these jobs.',()=>[...MAJORS].sort((a,b)=>a.ai-b.ai).slice(0,20),m=>m.ai+'%',m=>'People: '+low(m.h)],
  risk:['Most at risk','People already use AI the most in these jobs.',()=>[...MAJORS].sort((a,b)=>b.ai-a.ai).slice(0,20),m=>m.ai+'%',m=>'AI: '+low(m.y)],
  study:['What to study in 2027','',()=>REAL.filter(m=>m.ai<=20&&m.w1>ALL[2]&&m.un<=ALL[0]&&m.ue<ALL[1]).sort((a,b)=>b.w1-a.w1),m=>usd(m.w1/1000)+'K',m=>`AI ${m.ai}%, no job ${m.un.toFixed(1)}%`]};
-// open to everyone: the Most at risk list and a result opened from a friend's link. The search and the other two lists need the post link and a follow (gate.js)
-const SHUT=['safe','study'],locks=()=>{for(const b of document.querySelectorAll('[data-l]')){b.querySelector('.lk')?.remove();if(SHUT.includes(b.dataset.l)&&!isOpen())b.insertAdjacentHTML('beforeend',LOCK)}const c=$('#f .btn');c.querySelector('.lk')?.remove();if(!isOpen())c.insertAdjacentHTML('beforeend',LOCK);q.readOnly=!isOpen()};locks();
+// open to everyone: the lists on top and a result opened from a friend's link. The search needs the post link and a follow (gate.js)
+// to lock a list again, put its name in SHUT: 'safe', 'risk' or 'study'
+const SHUT=[],locks=()=>{for(const b of document.querySelectorAll('[data-l]')){b.querySelector('.lk')?.remove();if(SHUT.includes(b.dataset.l)&&!isOpen())b.insertAdjacentHTML('beforeend',LOCK)}const c=$('#f .btn');c.querySelector('.lk')?.remove();if(!isOpen())c.insertAdjacentHTML('beforeend',LOCK);q.readOnly=!isOpen()};locks();
 // while it is locked the field takes no text: a click or a key opens the lock
 $('#scroll').addEventListener('click',e=>{if(!isOpen()&&!e.target.closest('.btn'))ask()});q.addEventListener('keydown',e=>{if(!isOpen()&&e.key.length===1&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();ask()}});
 // the lock in front of a result: after the follow the same degree opens by itself
