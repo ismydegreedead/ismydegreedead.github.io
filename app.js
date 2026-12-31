@@ -12,7 +12,7 @@ function fit(){if(!world)return;const r=box.getBoundingClientRect(),w=r.width,h=
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(fit,120)});
 function burn(m){const st=$('#stamp'),say=$('#say'),lv=level(m.ai);st.className=say.className='';st.textContent=lv;say.textContent=SAY[lv];const show=p=>$('#num').textContent=Math.round(p*100)+'%',end=()=>{show(m.ai/100);if(cur===m){st.className='on'+(m.ai<15?' safe':'');say.className='on';tease(m)}};
   setTimeout(()=>tease(m),5000);if(!world)return end();show(0);world.hero(m.i,m.g,m.ai/100,{count:show,end});fit()}
-function open(m,push=true){who&&touch(null);sheet.open&&sheet.close();cur=m;document.body.classList.add('res');$('#res').hidden=false;$('#q').value='';shut();
+function open(m,push=true){if(push&&!isOpen())return ask(m);who&&touch(null);sheet.open&&sheet.close();cur=m;document.body.classList.add('res');$('#res').hidden=false;$('#q').value='';shut();
   $('#cap').textContent=`of the tasks in ${m.n} jobs already use AI`;
   if(push)history.pushState(0,'','#'+slug(m.n));tell(m);document.title=`${m.n}: ${level(m.ai).toLowerCase()} | Is my degree dead?`;
   scrollTo({top:0,behavior:'instant'});burn(m)}
@@ -86,8 +86,10 @@ const REAL=MAJORS.filter(m=>m.w1&&!m.b),sheet=$('#sheet');
 const LIST={safe:['Safest degrees','People use AI the least in these jobs.',()=>[...MAJORS].sort((a,b)=>a.ai-b.ai).slice(0,20),m=>m.ai+'%',m=>'People: '+low(m.h)],
  risk:['Most at risk','People already use AI the most in these jobs.',()=>[...MAJORS].sort((a,b)=>b.ai-a.ai).slice(0,20),m=>m.ai+'%',m=>'AI: '+low(m.y)],
  study:['What to study in 2027','',()=>REAL.filter(m=>m.ai<=20&&m.w1>ALL[2]&&m.un<=ALL[0]&&m.ue<ALL[1]).sort((a,b)=>b.w1-a.w1),m=>usd(m.w1/1000)+'K',m=>`AI ${m.ai}%, no job ${m.un.toFixed(1)}%`]};
-// open to everyone: the search, the result, the picture and Most at risk. The other two lists need the post link and a follow (gate.js)
-const SHUT=['safe','study'],locks=()=>{for(const b of document.querySelectorAll('[data-l]')){b.querySelector('.lk')?.remove();if(SHUT.includes(b.dataset.l)&&!isOpen())b.insertAdjacentHTML('beforeend',LOCK)}};locks();
+// open to everyone: the Most at risk list and a result opened from a friend's link. The search and the other two lists need the post link and a follow (gate.js)
+const SHUT=['safe','study'],locks=()=>{for(const b of document.querySelectorAll('[data-l]')){b.querySelector('.lk')?.remove();if(SHUT.includes(b.dataset.l)&&!isOpen())b.insertAdjacentHTML('beforeend',LOCK)}const c=$('#f .btn');c.querySelector('.lk')?.remove();if(!isOpen())c.insertAdjacentHTML('beforeend',LOCK)};locks();
+// the lock in front of a result: after the follow the same degree opens by itself
+function ask(m){const o=$('#shL'),box=$('#gate');$('#shT').textContent=`Is ${m.n} dead?`;$('#shP').textContent='';o.className='peek';o.inert=true;box.hidden=false;$('#shN').hidden=true;gate(box,()=>{locks();open(m)},'This result is locked');o.replaceChildren(row(m,m.ai+'%',WHY[level(m.ai)]));if(sheet.open)$('#shT').focus();else sheet.showModal();sheet.scrollTop=0}
 function show(k){const[t,p,get,big,sub]=LIST[k],L=get(),shut=SHUT.includes(k)&&!isOpen(),box=$('#gate');$('#shT').textContent=t;$('#shP').textContent=p||`Only ${L.length} of ${REAL.length} degrees with their own pay numbers pass all four checks. AI is used for 20% of the tasks or less. Pay at age 22 to 27 is over ${usd(ALL[2])}. Fewer graduates than average are unemployed. More of them than average work in a job that needs a degree.`;
   const o=$('#shL');o.className=k+(shut?' peek':'');o.inert=shut;box.hidden=!shut;$('#shN').hidden=shut;if(shut)gate(box,()=>{locks();show(k);$('#shT').focus()});else box.replaceChildren();
   o.replaceChildren(...(shut?L.slice(0,4):L).map(m=>row(m,big(m),sub(m))));if(!sheet.open)sheet.showModal();sheet.scrollTop=0}
