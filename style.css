@@ -79,3 +79,9 @@ h2{font-size:27px;line-height:1.1}
 #gate .acts{margin-top:18px;flex-wrap:wrap}#gate .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);background:var(--cream);box-shadow:0 5px 0 #d6caa3}#gate .btn.hot{color:#fff;background:#d93610;box-shadow:0 5px 0 #7c1b04}#gate [hidden]{display:none}
 #shL.peek{filter:blur(6px);opacity:.75;user-select:none;pointer-events:none}
 
+
+/* all degrees or master's */
+#kind{display:flex;gap:4px;background:#ffffff8c;border-radius:14px;padding:4px}#kind button{border:0;background:none;border-radius:11px;min-height:40px;padding:4px 18px;font-weight:850;font-size:17px;color:var(--ink);cursor:pointer}#kind button[aria-pressed=true]{background:var(--ink);color:#fff}
+@media(max-height:740px){#ask{gap:8px}#mark{height:72px}.chips{margin-top:4px}#kind button{min-height:36px;font-size:16px}}
+@media(max-height:740px) and (min-width:821px) and (min-height:600px){.chips{margin-top:14px}}
+@media(max-height:480px) and (orientation:landscape){#kind button{min-height:30px;font-size:15px;padding:2px 14px}}
