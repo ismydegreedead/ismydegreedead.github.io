@@ -1,4 +1,4 @@
-import{gate,isOpen,LOCK}from'./gate.js?v=13';import{MAJORS,ALL}from'./data.js';import{makeStage,shot}from'./scene.js';
+import{gate,isOpen,LOCK}from'./gate.js?v=14';import{MAJORS,ALL}from'./data.js';import{makeStage,shot}from'./scene.js';
 const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const slug=n=>n.toLowerCase().replace(/[^a-z]+/g,'-'),usd=n=>'$'+n.toLocaleString('en-US');
 const LEVEL=[[35,'DEAD'],[25,'DYING'],[15,'SICK'],[8,'ALIVE'],[0,'VERY ALIVE']],level=a=>LEVEL.find(l=>a>=l[0])[1];

@@ -1,7 +1,7 @@
 /* lock: the search opens after the visitor pastes the link to the X post about this site and follows the author.
    id: the number at the end of the post link. While it is empty, any post of this account opens the site.
    before: ids of earlier posts; people who opened the site with them stay in. */
-const POST={user:'genneelcool',id:'',before:['any']};
+const POST={user:'genneelcool',id:'2138638101677293645',before:['any']};
 const store={get(k){try{return localStorage.getItem('degree-'+k)||''}catch{return''}},set(k,v){try{localStorage.setItem('degree-'+k,v)}catch{}}},key=POST.id||'any';
 let opened=store.get('open'),linked=store.get('link')===key,went=false;
 export const isOpen=()=>opened===key||POST.before.includes(opened);
