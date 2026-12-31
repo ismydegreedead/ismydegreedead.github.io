@@ -78,4 +78,4 @@ h2{font-size:27px;line-height:1.1}
 #gate input{display:block;width:100%;height:54px;margin-top:16px;padding:0 16px;border:2px solid #d6caa3;border-radius:14px;background:var(--cream);color:var(--ink);font:800 18px Nunito,sans-serif}#gate input:focus{outline:0;border-color:#d93610}#gate .err{color:#c22b06;font-size:16px}#gate .err:empty{display:none}
 #gate .acts{margin-top:18px;flex-wrap:wrap}#gate .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);background:var(--cream);box-shadow:0 5px 0 #d6caa3}#gate .btn.hot{color:#fff;background:#d93610;box-shadow:0 5px 0 #7c1b04}#gate [hidden]{display:none}
 #shL.peek{filter:blur(6px);opacity:.75;user-select:none;pointer-events:none}
-#scroll input[readonly]{cursor:pointer}
+
