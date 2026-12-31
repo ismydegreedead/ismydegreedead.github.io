@@ -1,0 +1,102 @@
+import{MAJORS,ALL}from'./data.js';import{makeStage,shot}from'./scene.js';
+const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const slug=n=>n.toLowerCase().replace(/[^a-z]+/g,'-'),usd=n=>'$'+n.toLocaleString('en-US');
+const LEVEL=[[35,'DEAD'],[25,'DYING'],[15,'SICK'],[8,'ALIVE'],[0,'VERY ALIVE']],level=a=>LEVEL.find(l=>a>=l[0])[1];
+const SAY={DEAD:'Goodbye, dream job.',DYING:'Help! I am on fire!',SICK:'I need a doctor.',ALIVE:'Just a little hot.','VERY ALIVE':'I told you, mom!'};
+const box=$('#stage');let world,cur;MAJORS.forEach((m,i)=>m.i=i);
+try{world=makeStage($('#world'),still)}catch(e){document.body.classList.add('flat')}
+function fit(){if(!world)return;const r=box.getBoundingClientRect(),w=r.width,h=r.height;world.size(w,h);
+  if(cur){const t=$('#toy').getBoundingClientRect(),s=Math.min(t.height/60,t.width/66);world.place(t.left-r.left+t.width*.6,t.top-r.top+t.height*.93,s)}
+  else{const e=['#mark','.lead','#f','.chips'].map(q=>$('#ask '+q).getBoundingClientRect()),t=document.createRange();t.selectNodeContents($('h1'));const hr=t.getBoundingClientRect();
+    world.crowd({l:Math.min(hr.left,e[2].left)-r.left-14,r:Math.max(hr.right,e[2].right)-r.left+14,t:e[0].top-r.top-4,b:e[3].bottom-r.top+6},w<700?1.75:2.5)}}
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(fit,120)});
+function burn(m){const st=$('#stamp'),say=$('#say'),lv=level(m.ai);st.className=say.className='';st.textContent=lv;say.textContent=SAY[lv];const show=p=>$('#num').textContent=Math.round(p*100)+'%',end=()=>{show(m.ai/100);if(cur===m){st.className='on'+(m.ai<15?' safe':'');say.className='on';tease(m)}};
+  setTimeout(()=>tease(m),5000);if(!world)return end();show(0);world.hero(m.i,m.g,m.ai/100,{count:show,end});fit()}
+function open(m,push=true){who&&touch(null);sheet.open&&sheet.close();cur=m;document.body.classList.add('res');$('#res').hidden=false;$('#q').value='';shut();
+  $('#cap').textContent=`of the tasks in ${m.n} jobs already use AI`;
+  if(push)history.pushState(0,'','#'+slug(m.n));tell(m);document.title=`${m.n}: ${level(m.ai).toLowerCase()} | Is my degree dead?`;
+  scrollTo({top:0,behavior:'instant'});burn(m)}
+function reset(push=true){cur=null;document.body.classList.remove('res');$('#res').hidden=$('#more').hidden=true;if(push)history.pushState(0,'',location.pathname);document.title='Is my degree dead?';scrollTo({top:0,behavior:'instant'});fit();if(push)$('#q').focus({preventScroll:true})}
+// search
+const q=$('#q'),list=$('#list');let hits=[],sel=0;
+// bigger degrees come first, so "bio" gives Biology and "n" gives Nursing
+const BIG={Business:2e5,Engineering:5e4,Education:4e4},pop=m=>BIG[m.n]||(m.p?m.p[1]:0);
+// letters to change to get from a to b, for typing mistakes
+function far(a,b){let r=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const n=[i];for(let j=1;j<=b.length;j++)n[j]=Math.min(r[j]+1,n[j-1]+1,r[j-1]+(a[i-1]!==b[j-1]));r=n}return Math.min(...r.slice(Math.max(0,a.length-1)))}
+function find(v){v=v.trim().toLowerCase().replace(/\s+/g,' ');if(!v)return[];
+  const sc=m=>{const n=m.n.toLowerCase();if(n===v||m.al.includes(v))return 0;if(n.startsWith(v))return 1;if(m.al.some(a=>a.startsWith(v)))return 2;if(n.split(/\W+/).some(w=>w.startsWith(v)))return 3;if(v.length>2&&(n.includes(v)||m.al.some(a=>a.includes(v)||(a.length>3&&v.includes(a)))))return 4;return 9};
+  const top=f=>MAJORS.map(m=>[f(m),m]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||pop(b[1])-pop(a[1])).slice(0,8).map(x=>x[1]);
+  const r=top(sc);if(r.length||v.length<4)return r;
+  return top(m=>{const d=Math.min(...[m.n.toLowerCase(),...m.al].map(a=>far(v,a)));return d<=(v.length>6?2:1)?d:9})}
+const ghost=$('#ghost');
+function hint(){const v=q.value,m=hits[sel];ghost.textContent='';if(!v.trim()||!m||list.hidden||v!==v.trimStart())return;const n=m.n,t=n.toLowerCase().startsWith(v.toLowerCase())?n.slice(v.length):' \u2192 '+n;if(!t)return;const a=document.createElement('span'),b=document.createElement('b');a.textContent=v;b.textContent=t;ghost.append(a,b);if(a.offsetWidth>ghost.clientWidth-24||(t[0]===' '&&t[1]==='\u2192'&&ghost.scrollWidth>ghost.clientWidth))ghost.textContent=''}
+function take(){q.value=hits[sel].n;hits=find(q.value);sel=0;draw();q.setSelectionRange(q.value.length,q.value.length)}
+function shut(){list.hidden=true;ghost.textContent='';q.setAttribute('aria-expanded','false');q.removeAttribute('aria-activedescendant')}
+const mark2=n=>{const v=q.value.trim(),i=v?n.toLowerCase().indexOf(v.toLowerCase()):-1;return i<0?n:n.slice(0,i)+'<mark>'+n.slice(i,i+v.length)+'</mark>'+n.slice(i+v.length)};
+function draw(){const v=q.value.trim();if(!v)return shut();list.innerHTML=hits.length?hits.map((m,i)=>`<li role="option" id="o${i}" data-i="${i}" aria-selected="${i===sel}">${mark2(m.n)}</li>`).join(''):'<li class="none">Not found. Try a close one, like biology.</li>';list.hidden=false;q.setAttribute('aria-expanded','true');hits.length&&q.setAttribute('aria-activedescendant','o'+sel);hint()}
+q.oninput=()=>{hits=find(q.value);sel=0;draw()};
+ghost.onpointerdown=e=>{e.preventDefault();take();q.focus()};
+q.onkeydown=e=>{if(e.key==='Escape')shut();if(ghost.textContent&&!e.shiftKey&&(e.key==='Tab'||(e.key==='ArrowRight'&&q.selectionStart===q.value.length))){e.preventDefault();return take()}if(hits.length&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:hits.length-1))%hits.length;draw()}};
+list.onpointerdown=e=>{const l=e.target.closest('[data-i]');if(l){e.preventDefault();open(hits[l.dataset.i])}};q.onblur=()=>setTimeout(shut,120);
+$('#f').onsubmit=e=>{e.preventDefault();hits=find(q.value);if(hits.length)open(hits[sel]||hits[0]);else{q.focus();draw()}};
+const mark=new Image();mark.src='logo.svg';
+const by=n=>MAJORS.find(m=>m.n===n);
+$('.chips').innerHTML=['Computer Science','Nursing','Psychology','Finance','Marketing','Biology','English'].map(n=>`<button data-m="${n}">${n}</button>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)open(by(b.dataset.m))});
+$('#again').onclick=$('#again2').onclick=()=>reset();$('#home').onclick=e=>{e.preventDefault();reset()};
+const card=()=>{const c=document.createElement('canvas');c.width=1600;c.height=900;const g=c.getContext('2d');g.fillStyle='#a9dd7f';g.fillRect(0,0,1600,900);if(world)g.drawImage(shot(860,cur.i,cur.g,cur.ai/100),10,30);g.fillStyle='#1d2140';g.font='400 46px "Lilita One"';g.drawImage(mark,868,48,93,90);g.fillText('Is my degree dead?',980,110);g.font='900 32px Nunito';g.fillText('ismydegreedead.github.io',872,852);g.font='400 330px "Lilita One"';g.fillText(cur.ai+'%',862,440);g.font='900 40px Nunito';let y=520,l='';for(const w of`of the tasks in ${cur.n} jobs already use AI`.split(' ')){if(g.measureText(l+w).width>640){g.fillText(l,872,y);y+=50;l=''}l+=w+' '}g.fillText(l,872,y);g.font='400 74px "Lilita One"';const t=level(cur.ai),w=g.measureText(t).width;g.save();g.translate(874,y+50);g.rotate(-.05);g.fillStyle=cur.ai<15?'#157a3f':'#d93610';g.beginPath();g.roundRect(0,0,w+52,104,20);g.fill();g.fillStyle='#fff';g.fillText(t,26,78);g.restore();
+  return c},blob=()=>new Promise(d=>card().toBlob(d,'image/png')),touchy=()=>matchMedia('(pointer:coarse)').matches;
+$('#save').onclick=$('#save2').onclick=async()=>{const n=slug(cur.n)+'-degree.png',b=await blob(),file=new File([b],n,{type:'image/png'});if(touchy()&&navigator.canShare?.({files:[file]}))try{return await navigator.share({files:[file]})}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+// the share window: the picture, then X with the text ready
+$('#post').onclick=()=>{const c=card();c.setAttribute('role','img');c.setAttribute('aria-label',`${cur.n} degree: ${cur.ai}%, ${level(cur.ai)}`);$('#shot').replaceChildren(c);$('#shareN').textContent=touchy()?'Save the picture first, then add it to your post.':'We copy the picture for you. Paste it into the post.';$('#share').showModal()};
+$('#toX').onclick=()=>{const u='https://x.com/intent/post?text='+encodeURIComponent(`my ${cur.n} degree is ${level(cur.ai)}. people already use AI for ${cur.ai}% of the tasks\n\n${location.href}`);if(!touchy())try{navigator.clipboard.write([new ClipboardItem({'image/png':blob()})]).catch(()=>{$('#shareN').textContent='The picture was not copied. Save it and add it to your post.'})}catch{$('#shareN').textContent='Save the picture and add it to your post.'}window.open(u,'_blank','noopener')};
+// the page under the result
+const low=s=>/^[A-Z][A-Z-]/.test(s)?s:s[0].toLowerCase()+s.slice(1);
+function row(m,big,sub){const l=document.createElement('li'),b=document.createElement('button');b.dataset.m=m.n;b.innerHTML=`<canvas width="300" height="300"></canvas><span><strong>${m.n}</strong><small>${sub}</small></span><b>${big}</b>`;l.append(b);seen.observe(b);return l}
+const WHY={DEAD:'AI is already deep in these jobs.',DYING:'People already use AI for a big part of these jobs.',SICK:'AI helps here, but most tasks are still done without it.',ALIVE:'AI helps a little here.','VERY ALIVE':'Almost nobody uses AI for this work yet.'};
+function tease(m){if(cur!==m||$('#more').className)return;$('#whyH').textContent=`Why ${m.ai}%?`;$('#more').className='pop'}
+const LV={b:["a bachelor's degree in this field","bachelor's degrees",2015035],m:["a master's degree in this field","master's degrees",880249],d:['this degree',"degrees at the doctor's level",203884]},
+NOP={'App Development':'Our source does not count App Development apart from other computer degrees.',Psychiatry:'Psychiatrists finish medical school first, so our source counts them together with other doctors.'};
+function people(m){if(!m.p)return`<p>${NOP[m.n]||'Most people learn this in a short course or at work. Our source counts only college degrees.'}</p>`;const[k,n,w]=m.p,[a,b,all]=LV[k],f=Math.round(w/n*100),c=x=>x.toLocaleString('en-US');
+  return`<b>${c(n)}</b><p>people in the US finished ${a} in one school year, 2021 to 2022. That is 1 of every ${c(Math.round(all/n))} ${b}.</p><div class="mf"><u style="width:${f}%"></u></div><div class="mfl"><span>${f}% women</span><span>${100-f}% men</span></div>`}
+function tell(m){const lv=level(m.ai),J=m.jobs,hot=J[0],cool=J[4],n=MAJORS.length,less=MAJORS.filter(x=>x.ai<m.ai).length,more=MAJORS.filter(x=>x.ai>m.ai).length;
+  $('#more').hidden=false;$('#more').className='';$('#whyH').textContent='Why?';
+  $('#whyP').textContent=WHY[lv];$('#whyA').textContent=m.y;$('#whyM').textContent=m.h;
+  if(world)document.querySelectorAll('.two canvas').forEach((c,k)=>{const g=c.getContext('2d');g.clearRect(0,0,360,360);g.drawImage(shot(360,m.i,m.g,k?0:.62),0,0)});
+  $('#tips ul').innerHTML=[['Get good at',m.t[0]],['Aim for',hot[1]<15?'Any of the five jobs below. People use AI very little in all of them.':`${cool[0]}. ${cool[1]?`AI is used for ${cool[1]}% of the tasks`:'AI is almost not used'} there, the least of the five jobs below.`],['Try this week',m.t[1]]].map(x=>`<li><h3>${x[0]}</h3><p>${x[1]}</p></li>`).join('');
+  $('#ppl').innerHTML=people(m);
+  $('#jobP').textContent=`The bar shows how many of the tasks already use AI. ${m.ai}% is the average of these five.`;
+  $('#jobs').innerHTML=J.map(([j,p])=>`<li><span>${j}</span><b>${p}%</b><i class="${p<15?'ok':p<35?'mid':''}"><u style="width:${p}%"></u></i></li>`).join('');
+  $('#payP').textContent=!m.w1?`There are no pay numbers for ${m.n} in our source, so we do not guess.`:m.b?`There are no separate numbers for ${m.n}. These are for the closest group: ${m.b}. `:'';
+  if(m.w1)$('#payP').textContent+='US graduates, 2024 numbers. The two job numbers are for age 22 to 27.'+(m.p&&m.p[0]!=='b'?" Pay is for people who stopped at a bachelor's degree. With a higher degree it can be very different.":'');
+  const money=(a,b)=>a===b?'Same as a typical degree':`${usd(Math.abs(a-b))} ${a>b?'more':'less'} than a typical degree`,tile=(t,v,a,b,s,good)=>{const x=Math.max(a,b)*1.02;return`<div><h3>${t}</h3><b>${v(a)}</b><p class="${good===null?'':good?'up':'down'}">${s}</p><i><u style="width:${a/x*100}%"></u></i><small>${m.b?'This group':'This degree'}</small><i class="all"><u style="width:${b/x*100}%"></u></i><small>All degrees: ${v(b)}</small></div>`};
+  const pc=v=>v.toFixed(1)+'%',rate=(a,b)=>{const x=a.toFixed(1),y=b.toFixed(1);return x===y?'Same as a typical degree':a<b?'Better than a typical degree':'Worse than a typical degree'},good=(a,b)=>a===b?null:a>b;
+  $('#pay').hidden=!m.w1;$('#pay').innerHTML=m.w1?tile('Pay at age 22 to 27',usd,m.w1,ALL[2],money(m.w1,ALL[2]),good(m.w1,ALL[2]))+tile('Pay at age 35 to 45',usd,m.w2,ALL[3],money(m.w2,ALL[3]),good(m.w2,ALL[3]))+tile('No job, looking for one',pc,m.un,ALL[0],rate(m.un,ALL[0]),good(ALL[0].toFixed(1)*1,m.un.toFixed(1)*1))+tile('Work in a job that needs no degree',pc,m.ue,ALL[1],rate(m.ue,ALL[1]),good(ALL[1].toFixed(1)*1,m.ue.toFixed(1)*1)):'';
+  const f=[less>=more?[less,`of the other ${n-1} degrees lead to jobs that use less AI.`]:[more,`of the other ${n-1} degrees lead to jobs that use more AI.`]];
+  if(m.w1)f.push([m.gs+'%',`of people ${m.b?'in this group':'with this degree'} studied more and have a higher degree too.`]);
+  else{const z=J.filter(x=>x[1]<5).length;f.push(z?[z+' of 5','typical jobs have almost no AI in them.']:[hot[1]-cool[1]+'',`points between the job with the most AI (${low(hot[0])}) and the job with the least (${low(cool[0])}).`])}
+  $('#facts').innerHTML=f.map(x=>`<li><b>${x[0]}</b><span>${x[1]}</span></li>`).join('');
+  const same=MAJORS.filter(x=>x.g===m.g&&x!==m),safer=same.filter(x=>x.ai<=m.ai-5).sort((a,b)=>b.ai-a.ai),pick=safer.length>2?[0,.5,1].map(k=>safer[Math.round(k*(safer.length-1))]).reverse():safer.length?[...safer].reverse():same.sort((a,b)=>Math.abs(a.ai-m.ai)-Math.abs(b.ai-m.ai)).slice(0,3);
+  $('#nextH').textContent=safer.length?'Safer degrees in the same field':'More degrees in the same field';$('#next').replaceChildren(...pick.map(x=>row(x,x.ai+'%','People: '+low(x.h))))}
+$('#go').onclick=e=>{e.preventDefault();$('#why').scrollIntoView();$('#why').focus({preventScroll:true})};
+addEventListener('scroll',()=>document.body.classList.toggle('down',scrollY>40),{passive:true});
+// top lists
+const REAL=MAJORS.filter(m=>m.w1&&!m.b),sheet=$('#sheet');
+const LIST={safe:['Safest degrees','People use AI the least in these jobs.',()=>[...MAJORS].sort((a,b)=>a.ai-b.ai).slice(0,20),m=>m.ai+'%',m=>'People: '+low(m.h)],
+ risk:['Most at risk','People already use AI the most in these jobs.',()=>[...MAJORS].sort((a,b)=>b.ai-a.ai).slice(0,20),m=>m.ai+'%',m=>'AI: '+low(m.y)],
+ study:['What to study in 2027','',()=>REAL.filter(m=>m.ai<=20&&m.w1>ALL[2]&&m.un<=ALL[0]&&m.ue<ALL[1]).sort((a,b)=>b.w1-a.w1),m=>usd(m.w1/1000)+'K',m=>`AI ${m.ai}%, no job ${m.un.toFixed(1)}%`]};
+function show(k){const[t,p,get,big,sub]=LIST[k],L=get();$('#shT').textContent=t;$('#shP').textContent=p||`Only ${L.length} of ${REAL.length} degrees with their own pay numbers pass all four checks. AI is used for 20% of the tasks or less. Pay at age 22 to 27 is over ${usd(ALL[2])}. Fewer graduates than average are unemployed. More of them than average work in a job that needs a degree.`;
+  const o=$('#shL');o.className=k;o.replaceChildren(...L.map(m=>row(m,big(m),sub(m))));sheet.showModal();sheet.scrollTop=0}
+for(const b of document.querySelectorAll('[data-l]'))b.onclick=()=>show(b.dataset.l);
+for(const d of document.querySelectorAll('.sheet')){d.querySelector('.shX').onclick=()=>d.close();d.onclick=e=>{if(e.target===d)d.close()}}$('#src').onclick=$('#src2').onclick=()=>$('#info').showModal();
+// graduates in the crowd burn when the cursor or a finger touches them
+let who=null;function touch(q){if(q===who)return;if(who)world.sleep(who);who=q;if(q)world.wake(q)}
+function meet(e){if(!world)return;const r=box.getBoundingClientRect();touch(cur||e.target.closest('button,a,input,#f')?null:world.pick(e.clientX-r.left,e.clientY-r.top))}
+box.addEventListener('pointermove',meet);box.addEventListener('pointerdown',meet);for(const n of['pointerleave','pointercancel'])box.addEventListener(n,()=>world&&touch(null));
+// little graduates in the lists
+const todo=[];let busy=false;function next(){const c=todo.shift();if(!c){busy=false;return}const m=by(c.dataset.m);c.firstChild.getContext('2d').drawImage(shot(300,m.i,m.g,m.ai/100),0,0);setTimeout(next,16)}
+const seen=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){seen.unobserve(e.target);world&&todo.push(e.target)}if(todo.length&&!busy){busy=true;next()}},{rootMargin:'250px'});
+function route(){const h=location.hash.slice(1),m=MAJORS.find(x=>slug(x.n)===h);if(m)open(m,false);else if(!h&&cur)reset(false)}
+addEventListener('popstate',route);
+Promise.race([Promise.all(['40px "Lilita One"','800 20px Nunito'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(()=>{fit();route()});
