@@ -1,4 +1,4 @@
-import{gate,isOpen,LOCK}from'./gate.js';import{MAJORS,ALL}from'./data.js';import{makeStage,shot}from'./scene.js';
+import{gate,isOpen,LOCK}from'./gate.js?v=12';import{MAJORS,ALL}from'./data.js';import{makeStage,shot}from'./scene.js';
 const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const slug=n=>n.toLowerCase().replace(/[^a-z]+/g,'-'),usd=n=>'$'+n.toLocaleString('en-US');
 const LEVEL=[[35,'DEAD'],[25,'DYING'],[15,'SICK'],[8,'ALIVE'],[0,'VERY ALIVE']],level=a=>LEVEL.find(l=>a>=l[0])[1];
@@ -38,7 +38,7 @@ q.oninput=()=>{hits=find(q.value);sel=0;draw()};
 ghost.onpointerdown=e=>{e.preventDefault();take();q.focus()};
 q.onkeydown=e=>{if(e.key==='Escape')shut();if(ghost.textContent&&!e.shiftKey&&(e.key==='Tab'||(e.key==='ArrowRight'&&q.selectionStart===q.value.length))){e.preventDefault();return take()}if(hits.length&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:hits.length-1))%hits.length;draw()}};
 list.onpointerdown=e=>{const l=e.target.closest('[data-i]');if(l){e.preventDefault();open(hits[l.dataset.i])}};q.onblur=()=>setTimeout(shut,120);
-$('#f').onsubmit=e=>{e.preventDefault();hits=find(q.value);if(hits.length)open(hits[sel]||hits[0]);else{q.focus();draw()}};
+$('#f').onsubmit=e=>{e.preventDefault();if(!isOpen())return ask();hits=find(q.value);if(hits.length)open(hits[sel]||hits[0]);else{q.focus();draw()}};
 const mark=new Image();mark.src='logo.svg';
 const by=n=>MAJORS.find(m=>m.n===n);
 $('.chips').innerHTML=['Computer Science','Nursing','Psychology','Finance','Marketing','Biology','English'].map(n=>`<button data-m="${n}">${n}</button>`).join('');
@@ -87,9 +87,11 @@ const LIST={safe:['Safest degrees','People use AI the least in these jobs.',()=>
  risk:['Most at risk','People already use AI the most in these jobs.',()=>[...MAJORS].sort((a,b)=>b.ai-a.ai).slice(0,20),m=>m.ai+'%',m=>'AI: '+low(m.y)],
  study:['What to study in 2027','',()=>REAL.filter(m=>m.ai<=20&&m.w1>ALL[2]&&m.un<=ALL[0]&&m.ue<ALL[1]).sort((a,b)=>b.w1-a.w1),m=>usd(m.w1/1000)+'K',m=>`AI ${m.ai}%, no job ${m.un.toFixed(1)}%`]};
 // open to everyone: the Most at risk list and a result opened from a friend's link. The search and the other two lists need the post link and a follow (gate.js)
-const SHUT=['safe','study'],locks=()=>{for(const b of document.querySelectorAll('[data-l]')){b.querySelector('.lk')?.remove();if(SHUT.includes(b.dataset.l)&&!isOpen())b.insertAdjacentHTML('beforeend',LOCK)}const c=$('#f .btn');c.querySelector('.lk')?.remove();if(!isOpen())c.insertAdjacentHTML('beforeend',LOCK)};locks();
+const SHUT=['safe','study'],locks=()=>{for(const b of document.querySelectorAll('[data-l]')){b.querySelector('.lk')?.remove();if(SHUT.includes(b.dataset.l)&&!isOpen())b.insertAdjacentHTML('beforeend',LOCK)}const c=$('#f .btn');c.querySelector('.lk')?.remove();if(!isOpen())c.insertAdjacentHTML('beforeend',LOCK);q.readOnly=!isOpen()};locks();
+// while it is locked the field takes no text: a click or a key opens the lock
+$('#scroll').addEventListener('click',e=>{if(!isOpen()&&!e.target.closest('.btn'))ask()});q.addEventListener('keydown',e=>{if(!isOpen()&&e.key.length===1&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();ask()}});
 // the lock in front of a result: after the follow the same degree opens by itself
-function ask(m){const o=$('#shL'),box=$('#gate');$('#shT').textContent=`Is ${m.n} dead?`;$('#shP').textContent='';o.className='peek';o.inert=true;box.hidden=false;$('#shN').hidden=true;gate(box,()=>{locks();open(m)},'This result is locked');o.replaceChildren(row(m,m.ai+'%',WHY[level(m.ai)]));if(sheet.open)$('#shT').focus();else sheet.showModal();sheet.scrollTop=0}
+function ask(m){const some=m?[m]:['Computer Science','Nursing','Psychology'].map(by);const o=$('#shL'),box=$('#gate');$('#shT').textContent=m?`Is ${m.n} dead?`:'Is my degree dead?';$('#shP').textContent='';o.className='peek';o.inert=true;box.hidden=false;$('#shN').hidden=true;gate(box,()=>{locks();if(m)return open(m);sheet.close();q.focus()},m?'This result is locked':'The search is locked');o.replaceChildren(...some.map(x=>row(x,x.ai+'%',WHY[level(x.ai)])));if(sheet.open)$('#shT').focus();else sheet.showModal();sheet.scrollTop=0}
 function show(k){const[t,p,get,big,sub]=LIST[k],L=get(),shut=SHUT.includes(k)&&!isOpen(),box=$('#gate');$('#shT').textContent=t;$('#shP').textContent=p||`Only ${L.length} of ${REAL.length} degrees with their own pay numbers pass all four checks. AI is used for 20% of the tasks or less. Pay at age 22 to 27 is over ${usd(ALL[2])}. Fewer graduates than average are unemployed. More of them than average work in a job that needs a degree.`;
   const o=$('#shL');o.className=k+(shut?' peek':'');o.inert=shut;box.hidden=!shut;$('#shN').hidden=shut;if(shut)gate(box,()=>{locks();show(k);$('#shT').focus()});else box.replaceChildren();
   o.replaceChildren(...(shut?L.slice(0,4):L).map(m=>row(m,big(m),sub(m))));if(!sheet.open)sheet.showModal();sheet.scrollTop=0}
