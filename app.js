@@ -1,4 +1,4 @@
-import{gate,isOpen,LOCK}from'./gate.js?v=18';import{MAJORS,ALL}from'./data.js?v=18';import{makeStage,shot}from'./scene.js';
+import{gate,isOpen,resume,LOCK}from'./gate.js?v=19';import{MAJORS,ALL}from'./data.js?v=19';import{makeStage,shot}from'./scene.js';
 const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const slug=n=>n.toLowerCase().replace(/'/g,'').replace(/[^a-z]+/g,'-'),usd=n=>'$'+n.toLocaleString('en-US');
 const LEVEL=[[35,'DEAD'],[25,'DYING'],[15,'SICK'],[8,'ALIVE'],[0,'VERY ALIVE']],level=a=>LEVEL.find(l=>a>=l[0])[1];
@@ -107,7 +107,7 @@ const GOOD=m=>m.ai<=20&&m.mp&&!m.mp[2]&&m.mp[1]&&m.mp[0]>=m.mp[1]*1.2,MLIST={saf
 const SHUT=[],locks=()=>{for(const b of document.querySelectorAll('[data-l]')){b.querySelector('.lk')?.remove();if(SHUT.includes(b.dataset.l)&&!isOpen())b.insertAdjacentHTML('beforeend',LOCK)}};locks();
 // anyone can type a degree; the lock shows up only after Check
 // the lock in front of a result: after the follow the same degree opens by itself
-function ask(m){shut();const o=$('#shL'),box=$('#gate');$('#shT').textContent=`Is ${an(m)} dead?`;$('#shP').textContent='';o.className='peek';o.inert=true;box.hidden=false;$('#shN').hidden=true;gate(box,()=>{locks();open(m)},'This result is locked');o.replaceChildren(row(m,m.ai+'%',WHY[level(m.ai)]));if(sheet.open)$('#shT').focus();else sheet.showModal();sheet.scrollTop=0}
+function ask(m){shut();const o=$('#shL'),box=$('#gate');$('#shT').textContent=`Is ${an(m)} dead?`;$('#shP').textContent='';o.className='peek';o.inert=true;box.hidden=false;$('#shN').hidden=true;gate(box,()=>{locks();open(m)},'This result is locked',m.n);o.replaceChildren(row(m,m.ai+'%',WHY[level(m.ai)]));if(sheet.open)$('#shT').focus();else sheet.showModal();sheet.scrollTop=0}
 function show(k){const[t,p,get,big,sub]=(mas?MLIST:LIST)[k],L=get(),shut=SHUT.includes(k)&&!isOpen(),box=$('#gate');$('#shT').textContent=t;$('#shP').textContent=p||`Only ${L.length} of ${REAL.length} degrees with their own pay numbers pass all four checks. AI is used for 20% of the tasks or less. Pay at age 22 to 27 is over ${usd(ALL[2])}. Fewer graduates than average are unemployed. More of them than average work in a job that needs a degree.`;
   const o=$('#shL');o.className=k+(shut?' peek':'');o.inert=shut;box.hidden=!shut;$('#shN').hidden=shut;if(shut)gate(box,()=>{locks();show(k);$('#shT').focus()});else box.replaceChildren();
   o.replaceChildren(...(shut?L.slice(0,4):L).map(m=>row(m,big(m),sub(m))));if(!sheet.open)sheet.showModal();sheet.scrollTop=0}
@@ -122,4 +122,4 @@ const todo=[];let busy=false;function next(){const c=todo.shift();if(!c){busy=fa
 const seen=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){seen.unobserve(e.target);world&&todo.push(e.target)}if(todo.length&&!busy){busy=true;next()}},{rootMargin:'250px'});
 function route(){const h=location.hash.slice(1),m=MAJORS.find(x=>slug(x.n)===h);if(m)return open(m,false);if(mas!==(h==='masters')){mode(!mas);fit()}if(cur)reset(false)}
 addEventListener('popstate',route);
-Promise.race([Promise.all(['40px "Lilita One"','800 20px Nunito'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(()=>{fit();route()});
+Promise.race([Promise.all(['40px "Lilita One"','800 20px Nunito'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(()=>{fit();route();const n=resume(),m=n&&!cur&&by(n);locks();if(m)open(m)});
