@@ -1,4 +1,4 @@
-import{MAJORS,ALL}from'./data.js';import{makeStage,shot}from'./scene.js';
+import{gate,isOpen,LOCK}from'./gate.js';import{MAJORS,ALL}from'./data.js';import{makeStage,shot}from'./scene.js';
 const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const slug=n=>n.toLowerCase().replace(/[^a-z]+/g,'-'),usd=n=>'$'+n.toLocaleString('en-US');
 const LEVEL=[[35,'DEAD'],[25,'DYING'],[15,'SICK'],[8,'ALIVE'],[0,'VERY ALIVE']],level=a=>LEVEL.find(l=>a>=l[0])[1];
@@ -86,8 +86,11 @@ const REAL=MAJORS.filter(m=>m.w1&&!m.b),sheet=$('#sheet');
 const LIST={safe:['Safest degrees','People use AI the least in these jobs.',()=>[...MAJORS].sort((a,b)=>a.ai-b.ai).slice(0,20),m=>m.ai+'%',m=>'People: '+low(m.h)],
  risk:['Most at risk','People already use AI the most in these jobs.',()=>[...MAJORS].sort((a,b)=>b.ai-a.ai).slice(0,20),m=>m.ai+'%',m=>'AI: '+low(m.y)],
  study:['What to study in 2027','',()=>REAL.filter(m=>m.ai<=20&&m.w1>ALL[2]&&m.un<=ALL[0]&&m.ue<ALL[1]).sort((a,b)=>b.w1-a.w1),m=>usd(m.w1/1000)+'K',m=>`AI ${m.ai}%, no job ${m.un.toFixed(1)}%`]};
-function show(k){const[t,p,get,big,sub]=LIST[k],L=get();$('#shT').textContent=t;$('#shP').textContent=p||`Only ${L.length} of ${REAL.length} degrees with their own pay numbers pass all four checks. AI is used for 20% of the tasks or less. Pay at age 22 to 27 is over ${usd(ALL[2])}. Fewer graduates than average are unemployed. More of them than average work in a job that needs a degree.`;
-  const o=$('#shL');o.className=k;o.replaceChildren(...L.map(m=>row(m,big(m),sub(m))));sheet.showModal();sheet.scrollTop=0}
+// open to everyone: the search, the result, the picture and Most at risk. The other two lists need the post link and a follow (gate.js)
+const SHUT=['safe','study'],locks=()=>{for(const b of document.querySelectorAll('[data-l]')){b.querySelector('.lk')?.remove();if(SHUT.includes(b.dataset.l)&&!isOpen())b.insertAdjacentHTML('beforeend',LOCK)}};locks();
+function show(k){const[t,p,get,big,sub]=LIST[k],L=get(),shut=SHUT.includes(k)&&!isOpen(),box=$('#gate');$('#shT').textContent=t;$('#shP').textContent=p||`Only ${L.length} of ${REAL.length} degrees with their own pay numbers pass all four checks. AI is used for 20% of the tasks or less. Pay at age 22 to 27 is over ${usd(ALL[2])}. Fewer graduates than average are unemployed. More of them than average work in a job that needs a degree.`;
+  const o=$('#shL');o.className=k+(shut?' peek':'');o.inert=shut;box.hidden=!shut;$('#shN').hidden=shut;if(shut)gate(box,()=>{locks();show(k);$('#shT').focus()});else box.replaceChildren();
+  o.replaceChildren(...(shut?L.slice(0,4):L).map(m=>row(m,big(m),sub(m))));if(!sheet.open)sheet.showModal();sheet.scrollTop=0}
 for(const b of document.querySelectorAll('[data-l]'))b.onclick=()=>show(b.dataset.l);
 for(const d of document.querySelectorAll('.sheet')){d.querySelector('.shX').onclick=()=>d.close();d.onclick=e=>{if(e.target===d)d.close()}}$('#src').onclick=$('#src2').onclick=()=>$('#info').showModal();
 // graduates in the crowd burn when the cursor or a finger touches them
