@@ -1,7 +1,7 @@
 /* lock: the search opens after the visitor pastes the link to one of these X posts and follows FOLLOW.
    POSTS: the first one is behind the button "Find the post", the links to the others work too. id = the number at the end of the post link.
    BEFORE: ids of earlier posts; people who opened the site with them stay in. */
-const POSTS=[{user:'x4zer',id:'2138974697672839619'},{user:'genneelcool',id:'2138638101677293645'}],BEFORE=['any'],FOLLOW='x4zer';
+const POSTS=[{user:'genneelcool',id:'2139339157449138553'}],BEFORE=['any','2138974697672839619','2138638101677293645'],FOLLOW='x4zer';
 const store={get(k){try{return localStorage.getItem('degree-'+k)||''}catch{return''}},set(k,v){try{localStorage.setItem('degree-'+k,v)}catch{}}},byId=id=>POSTS.find(p=>p.id===id);
 let opened=store.get('open'),post=byId(store.get('link')),went=!!post&&store.get('went')===post.id,wait=null,left=false;
 export const isOpen=()=>!!byId(opened)||BEFORE.includes(opened);
@@ -26,7 +26,7 @@ export function gate(box,done,title='This list is locked',what=''){
   if(!post){
     const i=el('input',{type:'text',inputMode:'url',autocomplete:'off',spellcheck:false,placeholder:'https://x.com/…',ariaLabel:'Link to the X post'}),err=el('p',{className:'err',role:'alert'});
     return box.replaceChildren(el('form',{noValidate:true,onsubmit:e=>{e.preventDefault();const t=check(i.value);err.textContent=t;if(t)return i.focus();post=byId(i.value.match(/status(?:es)?\/(\d+)/i)[1]);store.set('link',post.id);gate(box,done,title,what);box.querySelector('a').focus()}},
-      el('h3',{textContent:title}),el('p',{textContent:`It’s free. Press Find the post, copy its link and paste it here. Then follow @${FOLLOW} on X. The link to the post about this site works too.`}),i,err,
+      el('h3',{textContent:title}),el('p',{textContent:`It’s free. Press Find the post, copy its link and paste it here. Then follow @${FOLLOW} on X.`}),i,err,
       el('div',{className:'acts'},el('button',{className:'btn hot',textContent:'Next'}),out(`https://x.com/${POSTS[0].user}/status/${POSTS[0].id}`,'Find the post',{onclick:()=>keep(what)}))))}
   // step 2: the site cannot see who follows whom, so it trusts the visitor's word
   const yes=el('button',{type:'button',className:'btn',textContent:'I followed, open it',hidden:!went&&saves,onclick:()=>{wait=null;unlock();done()}});wait=done;left=false;
